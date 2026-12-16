@@ -65,3 +65,30 @@ jobs:
         with:
           name: results-${{ matrix.dataset }}
           path: results/
+
+  publish:
+    # commits the CSV/Markdown results and the ML-100K figures back to main
+    needs: benchmark
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          merge-multiple: true
+          path: results
+      - name: Commit results
+        run: |
+          mkdir -p docs/img
+          cp results/ml-100k/*.png docs/img/ 2>/dev/null || true
+          find results -name '*.png' -delete
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results docs/img
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Update benchmark results [skip ci]"
+          git pull --rebase
+          git push
