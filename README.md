@@ -182,6 +182,8 @@ Tuned hyperparameters are in [`results/ml-100k-tuned/tuning.json`](results/ml-10
 with every trial. To rerun: `python -m movierec tune --dataset ml-100k` then
 `python -m movierec benchmark --dataset ml-100k --params results/ml-100k-tuned/tuning.json`.
 
+More detail on each model, with the maths, is in [docs/methods.md](docs/methods.md).
+
 ## Project layout
 
 ```
