@@ -18,7 +18,7 @@ worse than a popularity chart. [Full results](#results).
 
 | Key | Model | Family | Notes |
 |---|---|---|---|
-| `popularity` | Damped mean / popularity | Baseline | ranks by number of positive ratings |
+| `popularity` | Damped mean / popularity | Baseline | ranks films by number of ratings |
 | `bias` | Global + user + item biases | Baseline | ALS-fitted, regularised |
 | `user_knn` | User-based kNN | Neighbourhood CF | shrunk cosine on baseline residuals |
 | `item_knn` | Item-based kNN | Neighbourhood CF | Sarwar et al. (2001), top-k pruned |

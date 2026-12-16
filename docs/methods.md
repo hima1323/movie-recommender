@@ -5,7 +5,7 @@ Notation: users *u*, films *i*, observed ratings *r<sub>ui</sub>*, the rating ma
 
 ## Baselines (`baseline.py`)
 
-- **Popularity** ranks films by the number of ratings of 4 or more; rating predictions use a
+- **Popularity** ranks films by how many ratings they have; rating predictions use a
   damped mean, (Σ r + 5·μ) / (n + 5), so a film with two five-star ratings is not treated as the best film ever made.
 - **Bias baseline** fits r̂<sub>ui</sub> = μ + b<sub>u</sub> + b<sub>i</sub> with separate ridge penalties
   for users and films, solved by a few sweeps of alternating least squares (Koren, 2010).
