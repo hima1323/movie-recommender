@@ -364,11 +364,11 @@ with tab_similar:
 with tab_lab:
     st.subheader("Twelve models, one honest test")
     st.markdown(
-        "Each model was trained on 80% of every MovieLens 100K user's ratings and asked to rank the "
+        "Each model was trained on 80% of every MovieLens 1M user's ratings and asked to rank the "
         "whole catalogue. A hit is a held-out film the user rated 4 or 5. Full method in the "
         "[README](https://github.com/hima1323/movie-recommender#evaluation-protocol)."
     )
-    res_path = ROOT / "results" / "ml-100k" / "results.csv"
+    res_path = ROOT / "results" / "ml-1m" / "results.csv"
     if res_path.exists():
         res = pd.read_csv(res_path)
         cols = [
@@ -392,8 +392,8 @@ with tab_lab:
             column_config={c: st.column_config.NumberColumn(format="%.3f") for c in cols if c != "model"},
         )
     else:
-        st.info("The benchmark table appears here once results/ml-100k/results.csv is committed.")
-    img_dir = ROOT / "docs" / "img"
+        st.info("The benchmark table appears here once results/ml-1m/results.csv is committed.")
+    img_dir = ROOT / "docs" / "img" / "ml-1m"
     figs = [
         p
         for p in ("ndcg.png", "ndcg_curves.png", "accuracy_vs_coverage.png", "rmse.png")

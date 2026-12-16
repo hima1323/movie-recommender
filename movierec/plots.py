@@ -33,6 +33,41 @@ def _style(ax, title: str, xlabel: str = "", ylabel: str = "") -> None:
     ax.set_axisbelow(True)
 
 
+def _label_points(ax, xs, ys, names, reversed_x: bool = False) -> None:
+    """Direct labels to the right of each point, flipped left or below when they would collide."""
+    px, ys = np.asarray(xs, float), np.asarray(ys, float)
+    xs = -px if reversed_x else px  # screen order
+    xr = (xs.max() - xs.min()) or 1.0
+    yr = (ys.max() - ys.min()) or 1.0
+    for j, (x, y, name, x_data) in enumerate(zip(xs, ys, names, px)):
+        crowded_right = any(
+            0 < (xs[o] - x) / xr < 0.22 and abs(ys[o] - y) / yr < 0.06 for o in range(len(xs)) if o != j
+        )
+        near_edge = (x - xs.min()) / xr > 0.85
+        if crowded_right and not near_edge:
+            ax.annotate(
+                name,
+                (x_data, y),
+                textcoords="offset points",
+                xytext=(0, -13),
+                ha="center",
+                fontsize=8,
+                color=TEXT,
+            )
+        elif near_edge:
+            ax.annotate(
+                name,
+                (x_data, y),
+                textcoords="offset points",
+                xytext=(-7, 5),
+                ha="right",
+                fontsize=8,
+                color=TEXT,
+            )
+        else:
+            ax.annotate(name, (x_data, y), textcoords="offset points", xytext=(7, 4), fontsize=8, color=TEXT)
+
+
 def bar_metric(df: pd.DataFrame, metric: str, path: Path, title: str, lower_is_better: bool = False) -> Path:
     d = df[["model", metric]].dropna().sort_values(metric, ascending=not lower_is_better)
     # best at the top of a horizontal bar chart
@@ -71,8 +106,7 @@ def accuracy_vs_coverage(df: pd.DataFrame, k: int, path: Path) -> Path:
     x, y = df["coverage"] * 100, df[f"ndcg@{k}"]
     colors = [BASE_GREY if m in BASELINES else SERIES[0] for m in df["model"]]
     ax.scatter(x, y, s=70, c=colors, edgecolors="white", linewidths=2, zorder=3)
-    for xi, yi, name in zip(x, y, df["model"]):
-        ax.annotate(name, (xi, yi), textcoords="offset points", xytext=(7, 4), fontsize=8, color=TEXT)
+    _label_points(ax, x, y, df["model"])
     ax.grid(True, color=GRID, linewidth=0.8)
     _style(
         ax,
@@ -111,6 +145,27 @@ def ranking_curves(df: pd.DataFrame, path: Path, metric: str = "ndcg", top: int 
     return path
 
 
+def rmse_vs_ndcg(df: pd.DataFrame, k: int, path: Path) -> Path:
+    """The headline finding: a lower RMSE does not buy a better top-N list."""
+    d = df.dropna(subset=["rmse"])
+    fig, ax = plt.subplots(figsize=(7.2, 4.4), dpi=160)
+    colors = [BASE_GREY if m in BASELINES else SERIES[0] for m in d["model"]]
+    ax.scatter(d["rmse"], d[f"ndcg@{k}"], s=70, c=colors, edgecolors="white", linewidths=2, zorder=3)
+    ax.invert_xaxis()
+    _label_points(ax, d["rmse"], d[f"ndcg@{k}"], d["model"], reversed_x=True)
+    ax.grid(True, color=GRID, linewidth=0.8)
+    _style(
+        ax,
+        f"Better ratings are not better rankings (top-{k})",
+        "RMSE on held-out ratings (axis reversed: right is more accurate)",
+        f"NDCG@{k}",
+    )
+    fig.tight_layout()
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+    return path
+
+
 def all_figures(df: pd.DataFrame, out: Path, k: int = 10) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     figs = [
@@ -124,4 +179,5 @@ def all_figures(df: pd.DataFrame, out: Path, k: int = 10) -> list[Path]:
         figs.append(
             bar_metric(df, "rmse", out / "rmse.png", "Rating prediction error (RMSE, lower is better)", True)
         )
+        figs.append(rmse_vs_ndcg(df, k, out / "rmse_vs_ndcg.png"))
     return figs

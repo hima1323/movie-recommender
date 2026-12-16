@@ -94,6 +94,7 @@ jobs:
         run: |
           mkdir -p docs/img
           cp results/ml-100k/*.png docs/img/ 2>/dev/null || true
+          mkdir -p docs/img/ml-1m && cp results/ml-1m/*.png docs/img/ml-1m/ 2>/dev/null || true
           find results -name '*.png' -delete
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
