@@ -29,6 +29,8 @@ def cmd_benchmark(args) -> int:
         train, test = random_split(data, test_frac=args.test_frac, seed=args.seed)
     print(f"train {len(train):,} ratings, test {len(test):,} ratings ({args.split} split)")
     factories = default_models(ds, include_neural=not args.no_neural, fast=args.fast)
+    if args.params:
+        factories.update(tuned_factories(ds, json.loads(Path(args.params).read_text())["best"]))
     only = args.models.split(",") if args.models else None
     df, _ = benchmark(train, test, factories, k=args.k, threshold=args.threshold, only=only)
     out = Path(args.out or f"results/{args.dataset}")
@@ -54,6 +56,41 @@ def cmd_benchmark(args) -> int:
     print()
     print(md)
     print(f"\nwrote {out}/results.csv, results.md, meta.json" + ("" if args.no_plots else " and figures"))
+    return 0
+
+
+def tuned_factories(ds, best: dict) -> dict:
+    from .models import ContentKNN
+    from .tuning import SEARCH_SPACES
+
+    out = {}
+    for key, params in best.items():
+        if key == "content":
+            out[key] = lambda p=params: ContentKNN.from_dataset(ds, **p)
+        elif key in SEARCH_SPACES:
+            out[key] = lambda c=SEARCH_SPACES[key][0], p=params: c(**p)
+    return out
+
+
+def cmd_tune(args) -> int:
+    from .tuning import tune
+
+    ds = _load(args)
+    train, _ = random_split(ds.interactions(), test_frac=args.test_frac, seed=args.seed)
+    only = args.models.split(",") if args.models else None
+    trials, best = tune(train, ds, models=only, k=args.k)
+    out = Path(args.out or f"results/{args.dataset}-tuning.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "dataset": args.dataset,
+        "note": "validation split carved from the training split; the test split is untouched",
+        "k": args.k,
+        "best": best,
+        "trials": trials.assign(params=trials["params"].map(json.dumps)).to_dict("records"),
+    }
+    out.write_text(json.dumps(payload, indent=2, default=float))
+    print(json.dumps(best, indent=2))
+    print(f"wrote {out}; use it with: python -m movierec benchmark --params {out}")
     return 0
 
 
@@ -121,8 +158,18 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--fast", action="store_true", help="fewer epochs, for quick checks")
     b.add_argument("--no-neural", action="store_true", help="skip NeuMF")
     b.add_argument("--no-plots", action="store_true")
+    b.add_argument("--params", default=None, help="JSON from `movierec tune` with tuned hyperparameters")
     b.add_argument("--out", default=None)
     b.set_defaults(func=cmd_benchmark)
+
+    t = sub.add_parser("tune", help="grid search on a validation split of the training data")
+    common(t)
+    t.add_argument("--test-frac", type=float, default=0.2)
+    t.add_argument("--seed", type=int, default=42)
+    t.add_argument("--k", type=int, default=10)
+    t.add_argument("--models", default=None, help="comma-separated keys to tune (default: all)")
+    t.add_argument("--out", default=None)
+    t.set_defaults(func=cmd_tune)
 
     r = sub.add_parser("recommend", help="top-N films for an existing user")
     common(r)

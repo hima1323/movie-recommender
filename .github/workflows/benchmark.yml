@@ -40,6 +40,16 @@ jobs:
       - name: Temporal split (leave last 10 out)
         run: |
           python -m movierec benchmark --dataset ${{ matrix.dataset }} --split temporal --no-neural --no-plots --out results/${{ matrix.dataset }}-temporal
+      - name: Tune on a validation split, then benchmark the tuned models
+        if: matrix.dataset == 'ml-100k'
+        run: |
+          python -m movierec tune --dataset ml-100k --out results/ml-100k-tuned/tuning.json
+          python -m movierec benchmark --dataset ml-100k --no-neural --no-plots \
+            --params results/ml-100k-tuned/tuning.json --out results/ml-100k-tuned
+          {
+            echo "## ml-100k with tuned hyperparameters"
+            cat results/ml-100k-tuned/results.md
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Summary
         run: |
           {
