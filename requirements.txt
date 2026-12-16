@@ -1,0 +1,9 @@
+# Used by Streamlit Community Cloud for the app. PyTorch is left out on purpose:
+# the app uses the fast closed-form and neighbourhood models.
+numpy>=1.24
+pandas>=2.0
+scipy>=1.10
+scikit-learn>=1.3
+matplotlib>=3.7
+streamlit>=1.36
+plotly>=5.20

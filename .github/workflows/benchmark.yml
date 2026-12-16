@@ -1,0 +1,67 @@
+name: Benchmark
+
+# Full benchmark on real MovieLens data. Results appear in the run summary and
+# as a downloadable artifact (CSV, Markdown table and figures).
+on:
+  workflow_dispatch:
+    inputs:
+      datasets:
+        description: "Space-separated datasets"
+        default: "ml-100k ml-1m"
+  push:
+    branches: [main]
+    paths: ["movierec/**", ".github/workflows/benchmark.yml"]
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: ["ml-100k", "ml-1m"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e .
+      - uses: actions/cache@v4
+        with:
+          path: ~/.movierec/data
+          key: movielens-${{ matrix.dataset }}
+      - name: Run benchmark
+        run: |
+          python -m movierec benchmark --dataset ${{ matrix.dataset }} --out results/${{ matrix.dataset }} | tee bench.log
+      - name: Temporal split (leave last 10 out)
+        run: |
+          python -m movierec benchmark --dataset ${{ matrix.dataset }} --split temporal --no-neural --no-plots --out results/${{ matrix.dataset }}-temporal
+      - name: Summary
+        run: |
+          {
+            echo "## ${{ matrix.dataset }} (random 80/20 split)"
+            cat results/${{ matrix.dataset }}/meta.json | python -c "import json,sys; m=json.load(sys.stdin); print(f\"{m['ratings']:,} ratings, {m['users']:,} users, {m['films']:,} films; train {m['train_ratings']:,}, test {m['test_ratings']:,}\")"
+            echo
+            cat results/${{ matrix.dataset }}/results.md
+            echo
+            echo "## ${{ matrix.dataset }} (temporal, last 10 ratings per user held out)"
+            cat results/${{ matrix.dataset }}-temporal/results.md
+            echo
+            echo "<details><summary>CSV</summary>"
+            echo
+            echo '```'
+            cat results/${{ matrix.dataset }}/results.csv
+            echo '```'
+            echo '```'
+            cat results/${{ matrix.dataset }}-temporal/results.csv
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.dataset }}
+          path: results/
