@@ -72,7 +72,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .mq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
 .mq-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
            display: flex; flex-direction: column; }
-.mq-poster { position: relative; aspect-ratio: 2 / 1.25; padding: 14px 16px; display: flex; flex-direction: column;
+.mq-poster { position: relative; aspect-ratio: 2 / 1; padding: 14px 16px; display: flex; flex-direction: column;
              justify-content: flex-end; }
 .mq-rank { position: absolute; top: 10px; left: 12px; font-weight: 800; font-size: .85rem; color: #fff;
            background: rgba(0,0,0,.45); border-radius: 999px; padding: 2px 9px; }
@@ -370,26 +370,50 @@ with tab_lab:
     )
     res_path = ROOT / "results" / "ml-1m" / "results.csv"
     if res_path.exists():
-        res = pd.read_csv(res_path)
-        cols = [
-            c
-            for c in [
-                "model",
-                "ndcg@10",
-                "precision@10",
-                "recall@10",
-                "map@10",
-                "coverage",
-                "novelty",
-                "rmse",
-            ]
-            if c in res
-        ]
+        res = pd.read_csv(res_path).sort_values("ndcg@10", ascending=False)
+        table = pd.DataFrame(
+            {
+                "Model": res["model"],
+                "NDCG@10": res["ndcg@10"],
+                "Hit rate@10": res.get("hit_rate@10"),
+                "Precision@10": res["precision@10"],
+                "Recall@10": res["recall@10"],
+                "Coverage": res["coverage"],
+                "Novelty": res["novelty"],
+                # Ranking-only models predict no ratings, so RMSE is blank rather than "None".
+                "RMSE": [f"{v:.3f}" if pd.notna(v) else "–" for v in res["rmse"]],
+            }
+        ).dropna(axis=1, how="all")
+        num = st.column_config.NumberColumn
         st.dataframe(
-            res[cols].sort_values("ndcg@10", ascending=False),
+            table,
             hide_index=True,
             use_container_width=True,
-            column_config={c: st.column_config.NumberColumn(format="%.3f") for c in cols if c != "model"},
+            column_config={
+                "NDCG@10": st.column_config.ProgressColumn(
+                    "NDCG@10",
+                    help="Ranking quality of the top 10, higher is better.",
+                    format="%.3f",
+                    min_value=0.0,
+                    max_value=float(table["NDCG@10"].max()),
+                ),
+                "Hit rate@10": num(
+                    help="Share of users with at least one hit in their top 10.", format="%.3f"
+                ),
+                "Precision@10": num(help="Share of the top 10 that the user rated 4 or 5.", format="%.3f"),
+                "Recall@10": num(
+                    help="Share of the user's held-out favourites found in the top 10.", format="%.3f"
+                ),
+                "Coverage": num(
+                    help="Share of the catalogue recommended to at least one user.", format="%.3f"
+                ),
+                "Novelty": num(
+                    help="How far from the obvious hits the picks go, higher is less popular.", format="%.2f"
+                ),
+                "RMSE": st.column_config.TextColumn(
+                    help="Rating error on held-out ratings, lower is better. Blank for models that only rank."
+                ),
+            },
         )
     else:
         st.info("The benchmark table appears here once results/ml-1m/results.csv is committed.")

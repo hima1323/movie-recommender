@@ -4,11 +4,14 @@
 [![Benchmark](https://github.com/hima1323/movie-recommender/actions/workflows/benchmark.yml/badge.svg)](https://github.com/hima1323/movie-recommender/actions/workflows/benchmark.yml)
 ![Python](https://img.shields.io/badge/python-3.10%E2%80%933.12-blue)
 ![License](https://img.shields.io/badge/licence-MIT-green)
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://marquee-movies.streamlit.app/)
 
 A small, readable library that implements twelve recommender models from scratch
 in NumPy/SciPy (plus one in PyTorch), evaluates them under one honest protocol on
 the MovieLens datasets, and serves them in a Streamlit app where you pick films
 you like and get recommendations with explanations.
+
+**Try it live:** [marquee-movies.streamlit.app](https://marquee-movies.streamlit.app/)
 
 **Headline:** on MovieLens 1M the closed-form EASE model gives the best top-10 lists
 (NDCG@10 0.357, trained in about a second), while the models with the best rating error rank
@@ -63,7 +66,8 @@ python -m movierec tune --dataset ml-100k   # validation-split grid search
 
 ## The app: Marquee
 
-`streamlit run app/streamlit_app.py`
+Live at [marquee-movies.streamlit.app](https://marquee-movies.streamlit.app/), or run it locally with
+`streamlit run app/streamlit_app.py`.
 
 - **For you:** search for films you have seen and mark each *Loved it*, *Liked it* or *Not for me*.
   You are folded in as a new user (no retraining), and each recommendation says which of your
