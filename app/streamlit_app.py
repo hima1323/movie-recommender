@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 from movierec import load_movielens  # noqa: E402
 from movierec.models import ALS, EASE, ContentKNN, Hybrid, ItemKNN, Popularity  # noqa: E402
 from movierec.models.base import top_k  # noqa: E402
+from movierec.rerank import mmr  # noqa: E402
 
 DATASET = os.environ.get("MOVIEREC_APP_DATASET", "ml-latest-small")
 MIN_ITEM_RATINGS = int(os.environ.get("MOVIEREC_APP_MIN_RATINGS", "10"))
@@ -275,6 +276,14 @@ with tab_you:
         with st.expander("Tune the results"):
             model_name = st.selectbox("Model", list(MODELS), index=0)
             n_show = st.slider("How many films", 6, 30, 12, step=3)
+            variety = st.slider(
+                "Variety",
+                0.0,
+                0.8,
+                0.2,
+                step=0.1,
+                help="Higher values swap near-duplicates (sequels, same genre) for a wider spread.",
+            )
             genre_filter = st.multiselect("Only these genres", ALL_GENRES)
             yr = MOVIES["year"].dropna()
             y_lo, y_hi = (int(yr.min()), int(yr.max())) if len(yr) else (1900, 2025)
@@ -305,7 +314,7 @@ with tab_you:
             scores = score_new_user(model, items, ratings).astype(float)
             scores[~filtered_mask(genre_filter, years, min_count)] = -np.inf
             scores[items] = -np.inf
-            best = top_k(scores, n_show)
+            best = mmr(scores, MODELS["Content: genres and tags"].sim_, n_show, variety=variety)
             if len(best) == 0:
                 st.info("Nothing matches those filters. Try widening the years or genres.")
             else:
