@@ -1,0 +1,15 @@
+{
+  "dataset": "ml-100k",
+  "ratings": 100000,
+  "users": 943,
+  "films": 1682,
+  "density": 0.06304669364224531,
+  "mean rating": 3.52986,
+  "split": "random",
+  "test_frac": 0.2,
+  "seed": 42,
+  "k": 10,
+  "relevance_threshold": 4.0,
+  "train_ratings": 80000,
+  "test_ratings": 20000
+}
